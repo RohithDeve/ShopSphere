@@ -38,6 +38,12 @@ pipeline {
                 bat 'mvn -B -f notification-service/pom.xml -Dmaven.test.skip=true clean package'
             }
         }
+
+         stage('Docker Environment Check') {
+              steps {
+                 bat 'docker version'
+              }
+        } 
     }
 
     post {
@@ -49,3 +55,4 @@ pipeline {
         }
     }
 }
+	
