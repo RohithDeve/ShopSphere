@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -39,11 +38,21 @@ pipeline {
             }
         }
 
-         stage('Docker Environment Check') {
-              steps {
-                 bat 'docker version'
-              }
-        } 
+        stage('Docker Environment Check') {
+            steps {
+                bat 'docker version'
+            }
+        }
+
+        stage('Build Docker Images') {
+            steps {
+                bat 'docker build -t shopsphere-product:latest ./product-service'
+                bat 'docker build -t shopsphere-cart:latest ./cart-service'
+                bat 'docker build -t shopsphere-order:latest ./order-service'
+                bat 'docker build -t shopsphere-payment:latest ./payment-service'
+                bat 'docker build -t shopsphere-notification:latest ./notification-service'
+            }
+        }
     }
 
     post {
@@ -55,4 +64,3 @@ pipeline {
         }
     }
 }
-	
