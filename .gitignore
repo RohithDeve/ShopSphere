@@ -1,7 +1,33 @@
+
+# Environment files and secrets
 .env
 .env.*
 !.env.example
+
+# Java / Maven
 **/target/
+*.class
+*.jar
+
+# IDE files
 **/.idea/
 **/*.iml
 .vscode/
+.settings/
+.project
+.classpath/
+
+# Logs
+*.log
+logs/
+
+# Credentials and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Operating system
+.DS_Store
+Thumbs.db

@@ -36,10 +36,9 @@ public class OrderKafkaConsumer {
             System.out.println("==========================================");
 
         } catch (Exception exception) {
-            System.err.println(
-                    "Failed to process order event: "
-                            + exception.getMessage()
-            );
-        }
+           throw new IllegalStateException(
+              "Failed to process order event", exception
+           );
+         }
     }
 }

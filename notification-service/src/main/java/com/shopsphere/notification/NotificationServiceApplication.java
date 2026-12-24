@@ -1,4 +1,4 @@
-package com.shopsphere.notification_service;
+package com.shopsphere.notification;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
