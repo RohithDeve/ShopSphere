@@ -31,37 +31,42 @@ pipeline {
         stage('Detect Changed Services') {
             steps {
                 script {
-                    def previousCommit =
-                        env.GIT_PREVIOUS_SUCCESSFUL_COMMIT?.trim()
-
                     def currentCommit = env.GIT_COMMIT?.trim()
+                    def changedFiles = []
 
-                    if (!previousCommit || !currentCommit) {
-                        echo 'First build or previous commit unavailable. Building all services.'
+                    if (!currentCommit) {
+                        error 'Unable to identify current Git commit.'
+                    }
 
-                        env.BUILD_PRODUCT = 'true'
-                        env.BUILD_CART = 'true'
-                        env.BUILD_ORDER = 'true'
-                        env.BUILD_PAYMENT = 'true'
-                        env.BUILD_NOTIFICATION = 'true'
+                    def parentCommit = powershell(
+                        returnStdout: true,
+                        script: """
+                            git rev-parse ${currentCommit}^1
+                        """
+                    ).trim()
 
+                    if (!parentCommit) {
+                        echo 'No parent commit found. Building all services.'
+                        changedFiles = ['BUILD_ALL']
                     } else {
                         def changedOutput = powershell(
                             returnStdout: true,
                             script: """
-                                git diff --name-only '${previousCommit}' '${currentCommit}'
+                                git diff --name-only ${parentCommit} ${currentCommit}
                             """
                         ).trim()
 
-                        def changedFiles = changedOutput
+                        changedFiles = changedOutput
                             ? changedOutput.readLines().collect {
-                                it.replace('\\', '/').toLowerCase()
+                                it.trim().replace('\\', '/').toLowerCase()
                             }
                             : []
 
-                        echo "Changed files:\\n${changedFiles.join('\n')}"
+                        echo "Detected files: ${changedFiles}"
+                    }
 
-                        def buildAll = changedFiles.any { file ->
+                    def buildAll = changedFiles.contains('BUILD_ALL') ||
+                        changedFiles.any { file ->
                             !(file.startsWith('product-service/') ||
                               file.startsWith('cart-service/') ||
                               file.startsWith('order-service/') ||
@@ -69,45 +74,40 @@ pipeline {
                               file.startsWith('notification-service/'))
                         }
 
-                        if (buildAll) {
-                            echo 'Shared or root-level changes detected. Building all services.'
-
-                            env.BUILD_PRODUCT = 'true'
-                            env.BUILD_CART = 'true'
-                            env.BUILD_ORDER = 'true'
-                            env.BUILD_PAYMENT = 'true'
-                            env.BUILD_NOTIFICATION = 'true'
-
-                        } else {
-                            env.BUILD_PRODUCT = changedFiles.any {
-                                it.startsWith('product-service/')
-                            } ? 'true' : 'false'
-
-                            env.BUILD_CART = changedFiles.any {
-                                it.startsWith('cart-service/')
-                            } ? 'true' : 'false'
-
-                            env.BUILD_ORDER = changedFiles.any {
-                                it.startsWith('order-service/')
-                            } ? 'true' : 'false'
-
-                            env.BUILD_PAYMENT = changedFiles.any {
-                                it.startsWith('payment-service/')
-                            } ? 'true' : 'false'
-
-                            env.BUILD_NOTIFICATION = changedFiles.any {
-                                it.startsWith('notification-service/')
-                            } ? 'true' : 'false'
-                        }
+                    def product = buildAll || changedFiles.any {
+                        it.startsWith('product-service/')
                     }
 
+                    def cart = buildAll || changedFiles.any {
+                        it.startsWith('cart-service/')
+                    }
+
+                    def order = buildAll || changedFiles.any {
+                        it.startsWith('order-service/')
+                    }
+
+                    def payment = buildAll || changedFiles.any {
+                        it.startsWith('payment-service/')
+                    }
+
+                    def notification = buildAll || changedFiles.any {
+                        it.startsWith('notification-service/')
+                    }
+
+                    env.BUILD_PRODUCT = product.toString()
+                    env.BUILD_CART = cart.toString()
+                    env.BUILD_ORDER = order.toString()
+                    env.BUILD_PAYMENT = payment.toString()
+                    env.BUILD_NOTIFICATION = notification.toString()
+
                     echo """
-                    Services selected for CI:
+                    ===== SERVICE DETECTION RESULT =====
                     Product      : ${env.BUILD_PRODUCT}
                     Cart         : ${env.BUILD_CART}
                     Order        : ${env.BUILD_ORDER}
                     Payment      : ${env.BUILD_PAYMENT}
                     Notification : ${env.BUILD_NOTIFICATION}
+                    ====================================
                     """
                 }
             }
