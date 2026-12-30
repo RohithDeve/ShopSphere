@@ -22,16 +22,20 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
-            JwtService jwtService) {
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -85,15 +89,23 @@ public class UserService {
                         "User not found"
                 ));
 
-        String token = jwtService.generateToken(
+        // Generate access token (15 minutes)
+        String accessToken = jwtService.generateToken(
                 userDetails,
                 user.getId()
         );
+
+        // Generate refresh token (7 days)
+        String refreshToken =
+                refreshTokenService.createRefreshToken(user.getId());
+
         return new LoginResponse(
                 "Login successful",
                 userDetails.getUsername(),
                 "Bearer",
-                token
+                accessToken,
+                refreshToken,
+                jwtService.getExpirationSeconds()
         );
     }
 

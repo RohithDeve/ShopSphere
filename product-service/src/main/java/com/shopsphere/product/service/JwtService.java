@@ -74,4 +74,8 @@ public class JwtService {
           .parseSignedClaims(token)
           .getPayload();
  }
+
+ public long getExpirationSeconds() {
+  return expiration / 1000;
+ }
 }
