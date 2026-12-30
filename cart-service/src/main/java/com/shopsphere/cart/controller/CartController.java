@@ -27,7 +27,7 @@ public class CartController {
 
     @GetMapping("/hello")
     public String hello() {
-        return "Welcome to ShopSphere Cart Service";
+        return "Welcome to ShopSphere Cart Service - CI Test";
     }
 
     @PostMapping("/items")
