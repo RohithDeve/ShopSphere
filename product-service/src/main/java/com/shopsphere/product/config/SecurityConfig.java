@@ -65,7 +65,7 @@ provider.setUserDetailsService(userDetailsService);
 
                 .authorizeHttpRequests(auth -> auth
 
-                        .requestMatchers("/api/auth/register", "/api/auth/login")
+                        .requestMatchers("/api/auth/register", "/api/auth/login","/api/auth/refresh")
                         .permitAll()
 
                         .requestMatchers("/api/products/hello")

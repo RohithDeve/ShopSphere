@@ -9,14 +9,33 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import com.shopsphere.product.dto.LoginRequest;
 import com.shopsphere.product.dto.LoginResponse;
+import com.shopsphere.product.dto.RefreshRequest;
+import com.shopsphere.product.dto.RefreshResponse;
+import com.shopsphere.product.service.JwtService;
+import com.shopsphere.product.service.CustomUserDetailsService;
+import com.shopsphere.product.service.RefreshTokenService;
+import org.springframework.web.server.ResponseStatusException;
+import com.shopsphere.product.repository.UserRepository;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final UserService userService;
-
-    public AuthController(UserService userService) {
+    private final RefreshTokenService refreshTokenService;
+    private final JwtService jwtService;
+    private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
+    public AuthController(UserService userService,
+                          RefreshTokenService refreshTokenService,
+                          JwtService jwtService,
+                          CustomUserDetailsService userDetailsService,
+                          UserRepository userRepository) {
         this.userService = userService;
+        this.refreshTokenService = refreshTokenService;
+        this.jwtService = jwtService;
+        this.userDetailsService = userDetailsService;
+        this.userRepository = userRepository;
     }
 
     @PostMapping("/register")
@@ -32,6 +51,42 @@ public class AuthController {
 
         return userService.login(request);
     }
+
+    @PostMapping("/refresh")
+    public RefreshResponse refresh(
+            @Valid @RequestBody RefreshRequest request) {
+
+        // 1. Rotate the refresh token
+        RefreshTokenService.RotatedToken rotatedToken =
+                refreshTokenService.rotateRefreshToken(
+                        request.refreshToken()
+                );
+
+        // 2. Load the user associated with the refresh token
+        var userDetails = userDetailsService.loadUserByUsername(
+                userRepository.findById(rotatedToken.userId())
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "User not found"
+                        )).getEmail()
+        );
+
+        // 3. Generate a new access token
+        String accessToken = jwtService.generateToken(
+                userDetails,
+                rotatedToken.userId()
+        );
+
+        // 4. Return both new tokens
+        return new RefreshResponse(
+                "Token refreshed successfully",
+                "Bearer",
+                accessToken,
+                rotatedToken.refreshToken(),
+                jwtService.getExpirationSeconds()
+        );
+    }
+
 
 }
 
